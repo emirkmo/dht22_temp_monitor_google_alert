@@ -11,14 +11,14 @@ uv run --locked temp-sensor --db ./readings.db --pin 12 --interval 10
 ```
 
 The account running the collector needs read and write access to
-`/dev/gpiomem`. The current lockfile pins a tested API revision of `dht_pi`
-from GitHub while the corresponding wheel is prepared for PyPI.
+`/dev/gpiomem`. `uv` installs the locked `dht-pi` version from PyPI.
 
 ## Deploy to a 64-bit Pi
 
 Build the monitor wheel from this checkout with `uv build --wheel`. Bundle it
-with the matching ARM64 `dht_pi` wheel for the Pi’s Python version. Copy the
-wheels and `deploy/dht-monitor.service` to the Pi. From that directory, run:
+with the ARM64 `dht-pi` wheel from PyPI that matches `uv.lock` and the Pi’s Python
+version. Copy the wheels and `deploy/dht-monitor.service` to the Pi. From that
+directory, run:
 
 ```sh
 sudo python3 -m venv /opt/dht-monitor/venv
