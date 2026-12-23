@@ -17,4 +17,4 @@ temp-sensor = "temp_sensor.main:main"
 packages = ["temp_sensor", "temp_sensor.sensor"]
 
 [tool.uv.sources]
-dht-pi = { git = "https://github.com/emirkmo/dht_pi.git", rev = "a7609eba24d649985c96139efc4fb873c5ca4029" }
+dht-pi = { git = "https://github.com/emirkmo/dht_pi.git", rev = "4be5b60956f25778a836e8e98faa98c456e10347" }

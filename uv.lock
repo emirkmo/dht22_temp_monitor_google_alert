@@ -5,7 +5,7 @@ requires-python = ">=3.11"
 [[package]]
 name = "dht-pi"
 version = "1.0.0rc1"
-source = { git = "https://github.com/emirkmo/dht_pi.git?rev=a7609eba24d649985c96139efc4fb873c5ca4029#a7609eba24d649985c96139efc4fb873c5ca4029" }
+source = { git = "https://github.com/emirkmo/dht_pi.git?rev=4be5b60956f25778a836e8e98faa98c456e10347#4be5b60956f25778a836e8e98faa98c456e10347" }
 
 [[package]]
 name = "temp-sensor"
@@ -16,4 +16,4 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "dht-pi", git = "https://github.com/emirkmo/dht_pi.git?rev=a7609eba24d649985c96139efc4fb873c5ca4029" }]
+requires-dist = [{ name = "dht-pi", git = "https://github.com/emirkmo/dht_pi.git?rev=4be5b60956f25778a836e8e98faa98c456e10347" }]
