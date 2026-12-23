@@ -1,4 +1,4 @@
-"""Write each valid sample using the original monitor's SQLite schema."""
+"""Record DHT readings in the monitor's SQLite database."""
 
 from contextlib import closing
 import logging
@@ -7,8 +7,6 @@ import sqlite3
 import time
 
 from dht_pi import Sensor
-
-from .read import read_sensor
 
 
 def write_to_db(sensor: Sensor, output_path: Path, interval: float) -> None:
@@ -24,13 +22,13 @@ def write_to_db(sensor: Sensor, output_path: Path, interval: float) -> None:
             """)
         logging.info("Recording readings in %s", output_path)
         while True:
-            reading = read_sensor(sensor)
-            if reading is None:
+            reading = sensor.read_retry()
+            if reading.temperature is None:
                 logging.warning("No temperature reading available")
             else:
                 with db:
                     db.execute(
                         "INSERT INTO readings(timestamp, temperature, humidity) VALUES (?, ?, ?)",
-                        reading,
+                        (int(time.time()), reading.temperature, reading.humidity),
                     )
             time.sleep(interval)
