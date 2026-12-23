@@ -16,16 +16,28 @@ from GitHub while the corresponding wheel is prepared for PyPI.
 
 ## Deploy to a 64-bit Pi
 
-Build the monitor wheel from this checkout with `uv build --wheel`. Bundle it
-with the matching ARM64 `dht_pi` wheel for the Pi’s Python version. Copy the
-wheels and `deploy/dht-monitor.service` to the Pi. From that directory, run:
+Run from the Linux checkout with `uv`, Python 3.11+, and SSH key access. The
+Pi needs Git, a C compiler, Python headers, Python venv support, and permission
+to run the installer with `sudo -n`.
 
 ```sh
-sudo python3 -m venv /opt/dht-monitor/venv
-sudo /opt/dht-monitor/venv/bin/python -m pip install --no-index --find-links . ./temp_sensor-*.whl
-sudo install -m 0644 dht-monitor.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now dht-monitor.service
+./deploy/deploy.sh emir@uterum.local
+```
+
+The deploy script builds the collector wheel on your workstation and builds
+the locked `dht_pi` revision as a native wheel in a temporary directory on the
+Pi. The installer uses only the two staged wheels, installs them into
+`/opt/dht-monitor/venv`, installs the tracked systemd unit, and enables and
+restarts it. Re-running the installer also replaces an existing wheel with
+the same package version, which matters for the Pi timing fix.
+
+Pass `--build-only` after the SSH target to stage both wheels and the installer
+without changing the live service. Set `SSH_CONFIG=/dev/null` if you need to
+bypass a broken local SSH config. For an already built bundle, place both
+wheels beside `deploy/install.sh` and `deploy/dht-monitor.service` in the same
+staging directory on the Pi and run `sudo bash install.sh` there.
+
+```sh
 sudo journalctl -u dht-monitor.service -n 25
 ```
 
