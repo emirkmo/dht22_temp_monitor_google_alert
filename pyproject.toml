@@ -14,4 +14,4 @@ dependencies = ["dht-pi>=1.0.0rc1,<2"]
 temp-sensor = "temp_sensor.main:main"
 
 [tool.setuptools]
-packages = ["temp_sensor"]
+packages = ["temp_sensor", "temp_sensor.sensor"]
