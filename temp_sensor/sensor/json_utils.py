@@ -2,23 +2,21 @@ from typing import TypedDict, Iterable
 from pathlib import Path
 import json
 import sqlite3
+import time
+
+from dht_pi import Sensor
 
 
 from .read import read_sensor
-from .physical_config import DHTSensorConfig
 from .default_db import DEFAULT_DB
 
-def print_json(dht_sensor_config: DHTSensorConfig):
+def print_json(sensor: Sensor):
     """Continually print json"""
     while True:
-        reading = read_sensor(dht_sensor_config)
-       
-        if not reading:
-            continue
-
-        print(json.dumps(
-            {"timestamp": reading.timestamp, "temperature": reading.temperature, "humidity": reading.humidity}
-        ))
+        reading = read_sensor(sensor)
+        if reading is not None:
+            print(json.dumps(reading._asdict()))
+        time.sleep(2)
 
 class JSONTemps(TypedDict):
     timestamp: int

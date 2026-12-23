@@ -1,0 +1,15 @@
+[Unit]
+Description=DHT22 temperature and humidity logger
+
+[Service]
+Type=simple
+DynamicUser=yes
+SupplementaryGroups=gpio
+StateDirectory=dht-monitor
+WorkingDirectory=/var/lib/dht-monitor
+ExecStart=/opt/dht-monitor/venv/bin/temp-sensor --db /var/lib/dht-monitor/readings.db --pin 12 --interval 10
+Restart=on-failure
+RestartSec=10s
+
+[Install]
+WantedBy=multi-user.target
