@@ -1,15 +1,20 @@
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "temp-sensor"
 version = "0.1.0"
-description = "DHT22 temperature sensor monitoring and alerting code"
+description = "DHT22 temperature and humidity logger for Raspberry Pi"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = [
-    "google-alert>=0.1.2",
-    "orjson>=3.10.18",
-    "pip>=25.1.1",
-    "pychromecast>=14.0.7",
-    "ruff>=0.11.11",
-    "setuptools>=80.8.0",
-    "wheel>=0.45.1",
-]
+dependencies = ["dht-pi>=1.0.0rc1,<2"]
+
+[project.scripts]
+temp-sensor = "temp_sensor.main:main"
+
+[tool.setuptools]
+packages = ["temp_sensor", "temp_sensor.sensor"]
+
+[tool.uv.sources]
+dht-pi = { git = "https://github.com/emirkmo/dht_pi.git", rev = "4be5b60956f25778a836e8e98faa98c456e10347" }

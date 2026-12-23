@@ -1,35 +1,24 @@
-from sensor.write import write_to_db, init_sqlite_writer
-from sensor.default_db import DEFAULT_DB
-from sensor.physical_config import get_dht_sensor
-import logging 
-import logging.handlers
-import sys
+"""Collect DHT22 readings in a local SQLite database."""
 
-def setup_logging():
+import argparse
+import logging
+from pathlib import Path
 
-    # Configure root logger to send to syslog via /dev/log, using the LOCAL0 facility
-    logger = logging.getLogger()
-    logger.setLevel(logging.INFO)
-
-    syslog_handler = logging.handlers.SysLogHandler(
-        address='/dev/log',
-        facility=logging.handlers.SysLogHandler.LOG_LOCAL1
-    )
-    formatter = logging.Formatter('%(name)s[%(process)d]: %(levelname)s %(message)s')
-    syslog_handler.setFormatter(formatter)
-    logger.addHandler(syslog_handler)
-
+from .sensor.default_db import DEFAULT_DB
+from .sensor.physical_config import DEFAULT_PIN, get_dht_sensor
+from .sensor.write import write_to_db
 
 
 def main():
-    """Continously read sensor & write data to sqlite"""
-    setup_logging()
-    logging.debug(f"Using DB at: {DEFAULT_DB}", file=sys.stderr)
-
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--db", type=Path, default=DEFAULT_DB)
+    parser.add_argument("--pin", type=int, default=DEFAULT_PIN, help="BCM GPIO number")
+    parser.add_argument("--interval", type=float, default=10, help="Seconds between samples")
+    args = parser.parse_args()
+    if not 2 <= args.interval < float("inf"):
+        parser.error("--interval must be finite and at least 2 seconds")
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     try:
-        sensor_db = init_sqlite_writer()
-        sensor_config = get_dht_sensor()
-        write_to_db(dht_sensor_config=sensor_config, writer=sensor_db, output_path=DEFAULT_DB)
-    except (KeyboardInterrupt, SystemExit):
-        print("Shutting down sensor due to system exit | keyboard interrupt")
-
+        write_to_db(get_dht_sensor(pin=args.pin), args.db, args.interval)
+    except KeyboardInterrupt:
+        pass
