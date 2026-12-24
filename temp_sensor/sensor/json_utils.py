@@ -32,15 +32,19 @@ class JSONTemps(TypedDict):
     humidity: float | None
 
 
-def get_last_x(db_path: Path = DEFAULT_DB, limit: int = 24) -> Iterable[JSONTemps]:
-    """Yield the most recent readings as dictionaries, oldest first."""
-    with closing(sqlite3.connect(db_path)) as conn:
+def get_last_x(
+    db_path: Path = DEFAULT_DB, limit: int = 24, *,
+    since: int = 0, until: int = 2**63 - 1,
+) -> Iterable[JSONTemps]:
+    """Yield the most recent readings in an inclusive Unix time range, oldest first."""
+    uri = db_path.absolute().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True, timeout=2)) as conn:
         rows = conn.execute(
             "SELECT timestamp, temperature, humidity "
-            "FROM readings "
+            "FROM readings WHERE timestamp BETWEEN ? AND ? "
             "ORDER BY timestamp DESC "
             "LIMIT ?",
-            (limit,),
+            (since, until, limit),
         ).fetchall()
     for ts, temp, hum in reversed(rows):
         yield {"timestamp": ts, "temperature": temp, "humidity": hum}
