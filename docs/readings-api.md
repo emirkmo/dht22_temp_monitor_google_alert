@@ -64,3 +64,36 @@ History includes both ends of the window ending now. It returns the newest
    graphs. Recorder keeps the polled values. It cannot backfill missed polls.
 5. Later, let the chat backend on the home server query the same two routes
    over the LAN for current conditions and full-resolution recent samples.
+
+## Test and run under systemd
+
+Run the tests on a workstation without a sensor.
+
+```sh
+uv run --locked --extra api --group test python -m unittest discover -s tests -v
+```
+
+For manual installation, first install this project's wheel with its
+`[api]` extra into the collector environment at `/opt/dht-monitor/venv`.
+The unit assumes the stock `dht-monitor.service` dynamic user and state
+directory. It shares the collector's identity without requesting GPIO access.
+The API opens the database with SQLite `mode=ro`.
+
+```sh
+sudo install -m 0644 deploy/dht-monitor-api.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now dht-monitor-api.service
+curl http://127.0.0.1:8000/latest
+```
+
+The default is loopback only. After limiting network access to trusted clients,
+use `sudo systemctl edit dht-monitor-api.service` to set the Pi's own static
+LAN address. Replace the example address below.
+
+```ini
+[Service]
+Environment=DHT_API_HOST=192.0.2.10
+```
+
+Restart with `sudo systemctl restart dht-monitor-api.service` and check
+`/latest` from the Home Assistant host using that address.

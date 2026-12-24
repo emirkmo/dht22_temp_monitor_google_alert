@@ -1,0 +1,22 @@
+[Unit]
+Description=Read-only HTTP access to DHT readings
+After=dht-monitor.service network-online.target
+Wants=network-online.target
+
+[Service]
+# Share the collector's dynamic identity and private state directory, without GPIO.
+DynamicUser=yes
+User=dht-monitor
+StateDirectory=dht-monitor
+ReadOnlyPaths=/var/lib/dht-monitor
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+Environment=DHT_API_HOST=127.0.0.1
+ExecStart=/opt/dht-monitor/venv/bin/temp-sensor-api --db /var/lib/dht-monitor/readings.db --host ${DHT_API_HOST}
+Restart=on-failure
+RestartSec=10s
+
+[Install]
+WantedBy=multi-user.target

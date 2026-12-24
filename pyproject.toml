@@ -22,3 +22,8 @@ api = [
 
 [tool.setuptools]
 packages = ["temp_sensor", "temp_sensor.sensor"]
+
+[dependency-groups]
+test = [
+    "httpx>=0.29.0",
+]
