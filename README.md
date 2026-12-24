@@ -37,3 +37,8 @@ The old database on uterum is `/var/lib/temp_sensor/data.db`. The old collector
 is preserved in this repo at commit `c788d8d`. Chromecast alerting is preserved
 in the separate `emirkmo/google-alert` repository and the old Pi checkout.
 The new collector has no alerting dependency.
+
+## Query readings over HTTP
+
+See the [LAN architecture and setup plan](docs/readings-api.md) for the optional
+read-only API, example requests and Home Assistant integration.
