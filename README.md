@@ -15,19 +15,65 @@ The account running the collector needs read and write access to
 
 ## Deploy to a 64-bit Pi
 
-Build the monitor wheel from this checkout with `uv build --wheel`. Bundle it
-with the ARM64 `dht-pi` wheel from PyPI that matches `uv.lock` and the Pi’s Python
-version. Copy the wheels and `deploy/dht-monitor.service` to the Pi. From that
-directory, run:
+Run [deploy.sh](deploy/deploy.sh) manually from the checkout you want to ship.
+It builds the current working tree, including local source edits. Check
+`git status` and `git rev-parse HEAD` first. Merging a PR never deploys.
+
+The workstation needs uv, Bash and key-based SSH. The Pi needs 64-bit Raspberry
+Pi OS, Python 3.11+ with venv, systemd, the gpio group and access to PyPI.
+Replace `user@pi.local` with your SSH destination. Set `SSH_CONFIG` to an
+alternate SSH config file if needed.
+
+### Stage and inspect first
 
 ```sh
-sudo python3 -m venv /opt/dht-monitor/venv
-sudo /opt/dht-monitor/venv/bin/python -m pip install --no-index --find-links . ./temp_sensor-*.whl
-sudo install -m 0644 dht-monitor.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now dht-monitor.service
-sudo journalctl -u dht-monitor.service -n 25
+./deploy/deploy.sh user@pi.local --build-only
 ```
+
+This exports locked dependencies with hashes, builds the monitor wheel locally
+and copies it, the installer and the unit to a fresh directory on the Pi.
+The Pi downloads compatible binary wheels and verifies their hashes. This
+step writes temporary files on the Pi and leaves running services alone.
+
+SSH into the Pi and use the exact staging directory printed above.
+
+```sh
+cd /tmp/dht-monitor.XXXXXX
+ls -l
+cat install.sh dht-monitor.service
+sudo bash ./install.sh
+```
+
+[install.sh](deploy/install.sh) installs the staged wheels offline into
+`/opt/dht-monitor/venv`, checks dependencies, verifies and installs the units,
+then enables and restarts the services. The environment is updated in place.
+Keep the previous bundle for manual rollback. Staging directories remain
+until removed or cleared by the OS.
+
+### Deploy in one command
+
+With noninteractive sudo on the Pi, you can combine staging and installation.
+
+```sh
+./deploy/deploy.sh user@pi.local
+```
+
+On checkouts containing `deploy/dht-monitor-api.service`, add `--api` to
+either command to include the API. Keep using that flag once installed because
+both services share the environment. The API initially listens on loopback.
+Local systemd drop-ins survive redeployments.
+
+### Verify on the Pi
+
+```sh
+systemctl is-active dht-monitor.service
+sudo journalctl -u dht-monitor.service -n 25
+sudo sqlite3 -readonly /var/lib/dht-monitor/readings.db \
+  'SELECT datetime(timestamp, "unixepoch"), temperature, humidity FROM readings ORDER BY timestamp DESC LIMIT 3;'
+```
+
+Repeat the SQLite query after two sampling intervals and check for a newer row.
+The query requires the sqlite3 CLI.
 
 The service writes `/var/lib/dht-monitor/readings.db` and uses the same
 `readings(timestamp, temperature, humidity)` schema as the original collector.
