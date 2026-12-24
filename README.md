@@ -58,10 +58,31 @@ With noninteractive sudo on the Pi, you can combine staging and installation.
 ./deploy/deploy.sh user@pi.local
 ```
 
-On checkouts containing `deploy/dht-monitor-api.service`, add `--api` to
-either command to include the API. Keep using that flag once installed because
-both services share the environment. The API initially listens on loopback.
-Local systemd drop-ins survive redeployments.
+### Deploy for Home Assistant
+
+Give the Pi a stable hostname independent of the room, such as `oak`.
+Use the same command for the first install and subsequent updates. Replace
+`user@oak.local` with your SSH destination. Add `--build-only` to stage first.
+
+```sh
+./deploy/deploy.sh user@oak.local --api-lan
+curl -fsS http://oak.local:8000/latest
+```
+
+| Option | Installed services | HTTP listener on a fresh Pi |
+| --- | --- | --- |
+| No flag | Collector | None |
+| `--api` | Collector and API | Loopback |
+| `--api-lan` | Collector and API | All IPv4 interfaces |
+
+The API has no authentication or encryption. Use LAN mode only where all
+clients with access are trusted. Keep it off the public internet. The script
+does not configure a firewall or change the hostname.
+
+Both services share a virtual environment. Keep including an API flag after
+installing it. Existing overrides persist, so switching to `--api` alone
+will **not** disable LAN access. See [listener settings](docs/readings-api.md#listener-settings)
+and the [Home Assistant quick start](docs/home-assistant.md).
 
 ### Verify on the Pi
 
@@ -79,7 +100,7 @@ The service writes `/var/lib/dht-monitor/readings.db` and uses the same
 `readings(timestamp, temperature, humidity)` schema as the original collector.
 It commits each valid sample and logs when a reading is unavailable.
 
-The old database on uterum is `/var/lib/temp_sensor/data.db`. The old collector
+The legacy database path is `/var/lib/temp_sensor/data.db`. The old collector
 is preserved in this repo at commit `c788d8d`. Chromecast alerting is preserved
 in the separate `emirkmo/google-alert` repository and the old Pi checkout.
 The new collector has no alerting dependency.

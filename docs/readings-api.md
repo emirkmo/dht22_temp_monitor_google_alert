@@ -53,8 +53,8 @@ History includes both ends of the window ending now. It returns the newest
 
 1. Verify both requests locally against the collector database. Compare the
    latest timestamp and values with SQLite.
-2. Run the API under its own systemd unit. Bind to the Pi's LAN address with
-   `--host` and restrict TCP port 8000 to trusted clients. HTTP has no
+2. Run the API under its own systemd unit. Use the [LAN deployment](../README.md#deploy-for-home-assistant)
+   and restrict TCP port 8000 to trusted clients. HTTP has no
    authentication or encryption. Keep it off the public internet.
 3. Configure one Home Assistant REST resource per Pi at
    `http://<room-host>:8000/latest` with a 30-second scan interval. Extract
@@ -86,14 +86,24 @@ sudo systemctl enable --now dht-monitor-api.service
 curl http://127.0.0.1:8000/latest
 ```
 
-The default is loopback only. After limiting network access to trusted clients,
-use `sudo systemctl edit dht-monitor-api.service` to set the Pi's own static
-LAN address. Replace the example address below.
+## Listener settings
 
-```ini
-[Service]
-Environment=DHT_API_HOST=192.0.2.10
+The unit defaults to loopback. The deployment script's `--api-lan` flag installs
+[listen.conf](../deploy/listen.conf) under
+`/etc/systemd/system/dht-monitor-api.service.d/`. This works across Ethernet
+and Wi-Fi. Clients use the Pi's hostname. The installer preserves custom
+overrides and stops if a different `listen.conf` occupies that path.
+
+To restore loopback, first confirm the file matches the repository copy.
+Then remove only that drop-in and check the effective listener on the Pi.
+
+```sh
+sudo rm /etc/systemd/system/dht-monitor-api.service.d/listen.conf
+sudo systemctl daemon-reload
+sudo systemctl restart dht-monitor-api.service
+ss -lnt | grep ':8000'
 ```
 
-Restart with `sudo systemctl restart dht-monitor-api.service` and check
-`/latest` from the Home Assistant host using that address.
+Expect `127.0.0.1:8000` once the service starts. If another address remains,
+review other overrides with `systemctl cat dht-monitor-api.service`.
+Use `--api` for subsequent deployments.
