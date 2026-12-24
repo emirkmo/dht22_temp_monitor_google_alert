@@ -3,24 +3,28 @@
 set -euo pipefail
 
 if (( $# < 1 )); then
-    echo "Usage: $0 user@pi [--build-only] [--api]" >&2
+    echo "Usage: $0 user@pi [--build-only] [--api | --api-lan]" >&2
     exit 2
 fi
 cd "$(dirname "$0")/.."
 target=$1
 shift
 build_only=false
-units=(deploy/dht-monitor.service)
+files=(deploy/dht-monitor.service)
 extras=()
 for option in "$@"; do
     case "$option" in
         --build-only) build_only=true ;;
-        --api)
+        --api|--api-lan)
             if [[ ! -f deploy/dht-monitor-api.service ]]; then
                 echo "This checkout does not include the API service" >&2
                 exit 2
             fi
-            units+=(deploy/dht-monitor-api.service)
+            files+=(deploy/dht-monitor-api.service)
+            if [[ $option == --api-lan ]]; then
+                files+=(deploy/listen.conf)
+                echo "Including unauthenticated HTTP on all IPv4 interfaces." >&2
+            fi
             extras=(--extra api)
             ;;
         *) echo "Unknown option: $option" >&2; exit 2 ;;
@@ -30,7 +34,6 @@ if [[ ! $target =~ ^[a-zA-Z0-9_][a-zA-Z0-9._-]*@[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]; t
     echo "Expected an SSH target in user@host form" >&2
     exit 2
 fi
-
 
 ssh_options=(-o BatchMode=yes)
 if [[ -n ${SSH_CONFIG:-} ]]; then
@@ -49,7 +52,7 @@ if [[ ! $stage =~ ^/tmp/dht-monitor\.[A-Za-z0-9]+$ ]]; then
 fi
 echo "Pi staging directory: $stage"
 scp "${ssh_options[@]}" "$build_dir"/*.whl "$build_dir/requirements.txt" \
-    "${units[@]}" deploy/install.sh "$target:$stage/"
+    "${files[@]}" deploy/install.sh "$target:$stage/"
 ssh "${ssh_options[@]}" "$target" bash -s -- "$stage" <<'REMOTE'
 set -euo pipefail
 cd "$1"
