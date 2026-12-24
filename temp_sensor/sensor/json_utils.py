@@ -1,43 +1,46 @@
-from typing import TypedDict, Iterable
-from pathlib import Path
+"""Stream live readings and fetch recent rows in a JSON-ready shape."""
+
+from contextlib import closing
 import json
+from pathlib import Path
 import sqlite3
 import time
+from typing import Iterable, TypedDict
 
 from dht_pi import Sensor
 
 
-from .read import read_sensor
 from .default_db import DEFAULT_DB
 
-def print_json(sensor: Sensor):
-    """Continually print json"""
+
+def print_json(sensor: Sensor) -> None:
+    """Print one JSON object per reading with a temperature."""
     while True:
-        reading = read_sensor(sensor)
-        if reading is not None:
-            print(json.dumps(reading._asdict()))
+        reading = sensor.read_retry()
+        if reading.temperature is not None:
+            print(json.dumps({
+                "timestamp": int(time.time()),
+                "temperature": reading.temperature,
+                "humidity": reading.humidity,
+            }))
         time.sleep(2)
+
 
 class JSONTemps(TypedDict):
     timestamp: int
     temperature: float
     humidity: float | None
 
+
 def get_last_x(db_path: Path = DEFAULT_DB, limit: int = 24) -> Iterable[JSONTemps]:
-    """
-    Fetch the `limit` most recent readings and print them as JSON:
-      [{"timestamp":…, "temperature":…, "humidity":…}, …]
-    """
-    with sqlite3.connect(str(db_path)) as conn:
-        cur = conn.cursor()
-        cur.execute(
+    """Yield the most recent readings as dictionaries, oldest first."""
+    with closing(sqlite3.connect(db_path)) as conn:
+        rows = conn.execute(
             "SELECT timestamp, temperature, humidity "
             "FROM readings "
             "ORDER BY timestamp DESC "
-            f"LIMIT {limit}"
-        )
-        rows = cur.fetchall()
+            "LIMIT ?",
+            (limit,),
+        ).fetchall()
     for ts, temp, hum in reversed(rows):
         yield {"timestamp": ts, "temperature": temp, "humidity": hum}
-
-

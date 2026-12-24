@@ -41,6 +41,9 @@ native extension exporting the legacy `pi_dht_read` symbol. The build command
 that produced the installed binary was not recovered. No legacy collector
 launcher, custom shell wrapper, systemd service, or timer was found.
 
+The monitor's full vendored copy is preserved in the
+[`Adafruit_DHT/` tree at `dfbd512`](https://github.com/emirkmo/dht22_temp_monitor_google_alert/tree/dfbd5126a0d01fb8c4b4c8fc5eda930a1cc7ee36/Adafruit_DHT).
+
 ## Alert cron job
 
 The alert job ran every ten minutes in its checkout's virtual environment.
